@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hyrox training log</title>
+<meta name="claude:search" content="A personal 5-day Hyrox training log for phone or desktop. Pick a training day, see each exercise with its sets, reps, distance, time and target weight, then log what you actually did set by set with a built-in rest timer. Includes workout history, per-exercise progress bars and an editable training plan. Similar to a gym workout tracker or functional fitness logbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1030);--card:light-dark(#f3f5ff,#161b45);--line:light-dark(#d9def5,#2a3170);
+--ink:light-dark(#0c1030,#eef0ff);--mute:light-dark(#525a85,#a4abd6);
+--blue:light-dark(#1f3bd1,#2440e0);--acc:#ff5a1f;--ok:light-dark(#0f8a4b,#3ad285)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--card);font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pri{background:var(--acc);color:#fff}
+.ghost{background:transparent;border:1px solid var(--line)}
+.sm{min-height:36px;padding:0 10px;font-size:14px}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;width:100%}
+textarea{min-height:70px}
+header{background:var(--blue);color:#fff;padding:20px 16px 0}
+.wrap{max-width:900px;margin:0 auto}
+header h1{font-size:clamp(30px,7vw,46px)}
+header p{margin:4px 0 14px;opacity:.85;font-size:15px}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:16px}
+.days button{flex:none;background:rgba(255,255,255,.14);color:#fff;text-align:start;min-width:120px;padding:8px 12px;line-height:1.25}
+.days button small{display:block;font-weight:400;opacity:.85;font-size:13px}
+.days button[aria-pressed=true]{background:#fff;color:#0c1030}
+main{padding:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bar h2{font-size:clamp(24px,5vw,32px)}
+.mute{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h3{font-size:19px}
+.tgt{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.tag{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:14px}
+.tag b{color:var(--acc)}
+.last{font-size:14px;color:var(--mute);margin:4px 0 0}
+.sets{display:grid;gap:6px;margin-top:10px}
+.set{display:grid;grid-template-columns:28px repeat(var(--n),minmax(0,1fr)) 44px 36px;gap:6px;align-items:end}
+.set label{font-size:13px;color:var(--mute);display:block}
+.set .no{font-weight:800;font-family:Archivo;align-self:center;text-align:center}
+.chk{width:44px;height:44px;border-radius:10px;border:2px solid var(--line);background:var(--bg);padding:0;font-size:20px}
+.chk[aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#fff}
+.x{background:transparent;color:var(--mute);padding:0;min-height:44px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;gap:4px;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;max-width:180px;background:transparent}
+nav button[aria-current=page]{background:var(--blue);color:#fff}
+#timer{position:fixed;right:12px;bottom:80px;background:var(--acc);color:#fff;border-radius:14px;padding:10px 14px;display:none;align-items:center;gap:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);font-weight:600}
+#timer b{font-family:Archivo;font-size:26px;font-variant-numeric:tabular-nums}
+#timer button{background:rgba(255,255,255,.2);color:#fff;min-height:36px;padding:0 10px}
+.hist summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hist summary::-webkit-details-marker{display:none}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:8px}
+td,th{text-align:start;padding:4px 6px;border-bottom:1px solid var(--line)}
+.prog{display:grid;gap:4px;margin-top:8px}
+.pb{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px}
+.pb i{display:block;height:14px;background:var(--acc);border-radius:4px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.grid2 label{font-size:13px;color:var(--mute)}
+.fl{display:flex;flex-wrap:wrap;gap:10px;font-size:14px;margin-top:6px}
+.fl label{display:flex;gap:4px;align-items:center}
+.fl input{width:auto}
+.dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
+.dlg>div{background:var(--bg);border-radius:14px;padding:18px;max-width:420px;width:100%}
+.sync{font-size:13px;opacity:.85}
+@media(max-width:520px){.set{grid-template-columns:22px repeat(var(--n),minmax(0,1fr)) 44px 28px;gap:4px}input{padding:8px 5px}}
+@media(prefers-reduced-motion:no-preference){button{transition:background .15s}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Hyrox training log</h1>
+  <p>5 days a week · runs, stations and strength · <span class="sync" id="sync">Saved on this device</span></p>
+  <div class="days" id="days" role="group" aria-label="Training day"></div>
+</div></header>
+<main class="wrap" id="main"></main>
+<div id="timer" role="timer" aria-live="polite"><span>Rest</span><b id="tleft">0:00</b><button id="t30">+30s</button><button id="tstop">Skip</button></div>
+<div class="dlg" id="dlg"><div><p id="dmsg"></p><div class="row"><button class="pri" id="dok">OK</button><button class="ghost" id="dno">Cancel</button></div></div></div>
+<nav>
+  <button data-v="train">Train</button>
+  <button data-v="history">History</button>
+  <button data-v="plan">Plan</button>
+</nav>
+<script>
+{
+const F={kg:'kg',reps:'Reps',m:'Meters',time:'Time',rpe:'RPE'};
+const PH={kg:'kg',reps:'0',m:'m',time:'mm:ss',rpe:'1-10'};
+let uid=0;const id=()=>Date.now().toString(36)+(uid++).toString(36)+Math.random().toString(36).slice(2,5);
+const E=(id,name,sets,target,rest,kg,fields,note='')=>({id,name,sets,target,rest,kg,fields,note});
+
+const DEFAULT=[
+ {id:'d1',title:'Day 1',focus:'Lower strength + sleds',ex:[
+  E('d1a','Back squat',4,'6 reps',120,'',['kg','reps','rpe']),
+  E('d1b','Romanian deadlift',3,'8 reps',90,'',['kg','reps','rpe']),
+  E('d1c','Sled push',6,'25 m heavy',90,'152',['kg','m','time']),
+  E('d1d','Sled pull',6,'25 m heavy',90,'103',['kg','m','time']),
+  E('d1e','Sandbag walking lunges',3,'20 m',75,'20',['kg','m','time']),
+  E('d1f','Plank',3,'45 s',45,'',['time'])]},
+ {id:'d2',title:'Day 2',focus:'Run intervals',ex:[
+  E('d2a','Easy warm-up run',1,'10 min easy',0,'',['m','time']),
+  E('d2b','1 km repeats',6,'1000 m @ race pace',90,'',['m','time','rpe'],'Aim for even splits'),
+  E('d2c','Cool-down run',1,'10 min easy',0,'',['m','time'])]},
+ {id:'d3',title:'Day 3',focus:'Upper strength + SkiErg',ex:[
+  E('d3a','Push press',4,'6 reps',120,'',['kg','reps','rpe']),
+  E('d3b','Pull-ups',4,'8 reps',90,'',['kg','reps']),
+  E('d3c','Bent-over row',3,'10 reps',75,'',['kg','reps']),
+  E('d3d','SkiErg',5,'500 m hard',60,'',['m','time']),
+  E('d3e','Wall balls',5,'20 reps unbroken',60,'6',['kg','reps','time'])]},
+ {id:'d4',title:'Day 4',focus:'Compromised running',ex:[
+  E('d4a','Run',4,'1000 m @ race pace',0,'',['m','time'],'Straight into the station after each run'),
+  E('d4b','Row',1,'1000 m',0,'',['m','time']),
+  E('d4c','Farmers carry',1,'200 m',0,'24',['kg','m','time'],'kg per hand'),
+  E('d4d','Burpee broad jumps',1,'40 m',0,'',['m','time']),
+  E('d4e','Wall balls',1,'50 reps',0,'6',['kg','reps','time'])]},
+ {id:'d5',title:'Day 5',focus:'Zone 2 run + carries',ex:[
+  E('d5a','Zone 2 run',1,'45–60 min conversational',0,'',['m','time','rpe']),
+  E('d5b','Farmers carry',4,'50 m',60,'24',['kg','m','time'],'kg per hand'),
+  E('d5c','Sandbag lunges',4,'25 m',60,'20',['kg','m','time']),
+  E('d5d','Burpees',3,'15 reps',60,'',['reps','time'])]}
+];
+
+/* ---------- storage ---------- */
+const LS='hyroxlog.v1';
+let S={plan:{days:DEFAULT,updatedAt:0},sessions:[],draft:null,draftAt:0};
+try{const x=JSON.parse(localStorage.getItem(LS));if(x&&x.plan)S=Object.assign(S,x)}catch(e){}
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+let db=null,base='',dt=0;
+const syncTxt=t=>document.getElementById('sync').textContent=t;
+const remote={
+ plan(){db&&db.doc(base+'/plan').set(S.plan).catch(()=>syncTxt('Sync failed — saved on this device'))},
+ session(s){db&&db.doc(base+'/lists/sessions/'+s.id).set(s).catch(()=>syncTxt('Sync failed — saved on this device'))},
+ del(sid){db&&db.doc(base+'/lists/sessions/'+sid).delete().catch(()=>{})},
+ draft(){if(!db)return;clearTimeout(dt);dt=setTimeout(()=>db.doc(base+'/draft').set({s:S.draft,at:S.draftAt}).catch(()=>{}),1200)}
+};
+const savePlan=()=>{S.plan.updatedAt=Date.now();saveLocal();remote.plan()};
+const saveDraft=()=>{S.draftAt=Date.now();saveLocal();remote.draft()};
+
+/* ---------- helpers ---------- */
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=s=>document.querySelector(s);
+const toSec=t=>{if(!t)return 0;const p=String(t).split(':').map(Number);if(p.some(isNaN))return 0;return p.reduce((a,b)=>a*60+b,0)};
+const fmt=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nice=d=>new Date(d+'T12:00').toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const day=did=>S.plan.days.find(d=>d.id===did);
+const setTxt=s=>{const a=[];if(s.kg)a.push(s.kg+' kg');if(s.reps)a.push('× '+s.reps);if(s.m)a.push(s.m+' m');if(s.time)a.push(s.time);if(s.rpe)a.push('RPE '+s.rpe);return a.join(' ')};
+const lastFor=exId=>{for(const s of [...S.sessions].sort((a,b)=>b.end-a.end)){const e=s.ex.find(e=>e.exId===exId);if(e&&e.sets.some(x=>x.done))return{date:s.date,sets:e.sets.filter(x=>x.done)}}return null};
+function ask(msg){return new Promise(r=>{$('#dmsg').textContent=msg;$('#dlg').style.display='flex';$('#dok').focus();$('#dok').onclick=()=>{$('#dlg').style.display='none';r(true)};$('#dno').onclick=()=>{$('#dlg').style.display='none';r(false)}})}
+
+/* ---------- view state ---------- */
+let view=['train','history','plan'].includes(location.hash.slice(1))?location.hash.slice(1):'train';
+let sel=S.draft?S.draft.dayId:(S.plan.days[0]||{}).id;
+let progEx='';
+
+function renderDays(){
+ $('#days').innerHTML=S.plan.days.map(d=>`<button data-day="${esc(d.id)}" aria-pressed="${d.id===sel}">${esc(d.title)}<small>${esc(d.focus)}</small></button>`).join('');
+}
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===view?'page':'false'));
+ $('#days').style.display=view==='history'?'none':'flex';
+ renderDays();
+ $('#main').innerHTML=view==='train'?trainV():view==='history'?histV():planV();
+}
+
+/* ---------- train ---------- */
+function trainV(){
+ const d=day(sel);if(!d)return'<p>No days in your plan. Add one in Plan.</p>';
+ const dr=S.draft;
+ if(dr&&dr.dayId!==sel)return`<div class="card"><h3>Workout in progress</h3><p class="mute">You have an unfinished ${esc(day(dr.dayId)?.title||'')} workout.</p><div class="row"><button class="pri" data-act="goDraft">Continue it</button></div></div>`+preview(d);
+ if(!dr)return preview(d);
+ const mins=Math.floor((Date.now()-dr.start)/60000);
+ return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">Started ${new Date(dr.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${mins} min so far</span></div></div>`+
+ dr.ex.map((e,ei)=>{const p=d.ex.find(x=>x.id===e.exId)||e;const fl=e.fields;const last=lastFor(e.exId);
+  return`<div class="card"><h3>${esc(e.name)}</h3>${tags(p)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}
+  <div class="sets">${e.sets.map((s,si)=>`<div class="set" style="--n:${fl.length}"><span class="no">${si+1}</span>${fl.map(f=>`<div><label for="i${ei}_${si}_${f}">${F[f]}</label><input id="i${ei}_${si}_${f}" data-e="${ei}" data-s="${si}" data-f="${f}" value="${esc(s[f])}" placeholder="${PH[f]}" inputmode="${f==='time'?'text':'decimal'}" autocomplete="off"></div>`).join('')}<button class="chk" data-act="done" data-e="${ei}" data-s="${si}" aria-pressed="${!!s.done}" aria-label="Set ${si+1} done">✓</button><button class="x" data-act="rmSet" data-e="${ei}" data-s="${si}" aria-label="Remove set ${si+1}">✕</button></div>`).join('')}</div>
+  <div class="row"><button class="sm ghost" data-act="addSet" data-e="${ei}">+ Add set</button></div></div>`}).join('')+
+ `<div class="card"><h3>How did it go?</h3><div class="grid2" style="margin-top:8px"><div><label for="dfeel">Overall RPE (1–10)</label><input id="dfeel" data-d="feel" inputmode="decimal" value="${esc(dr.feel)}"></div><div><label for="dbw">Body weight (kg)</label><input id="dbw" data-d="bw" inputmode="decimal" value="${esc(dr.bw)}"></div><div><label for="ddate">Date</label><input id="ddate" type="date" data-d="date" value="${esc(dr.date)}"></div></div>
+ <label for="dnotes" class="mute" style="display:block;margin-top:8px">Notes</label><textarea id="dnotes" data-d="notes" placeholder="Energy, pacing, what to change next time">${esc(dr.notes)}</textarea>
+ <div class="row"><button class="pri" data-act="finish">Finish &amp; save workout</button><button class="ghost" data-act="discard">Discard</button></div></div>`;
+}
+const tags=p=>`<div class="tgt"><span class="tag"><b>${esc(p.sets)}</b> ${p.sets==1?'set':'sets'}</span><span class="tag">${esc(p.target)}</span>${p.kg?`<span class="tag">${esc(p.kg)} kg</span>`:''}${+p.rest?`<span class="tag">rest ${fmt(p.rest)}</span>`:''}</div>${p.note?`<p class="mute" style="margin:0">${esc(p.note)}</p>`:''}`;
+function preview(d){
+ return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">${d.ex.length} exercises</span></div>${S.draft?'':'<button class="pri" data-act="start">Start workout</button>'}</div>`+
+ d.ex.map(p=>{const last=lastFor(p.id);return`<div class="card"><h3>${esc(p.name)}</h3>${tags(p)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}</div>`}).join('')+
+ (S.draft?'':'<button class="pri" data-act="start" style="width:100%">Start workout</button>');
+}
+function start(){
+ const d=day(sel);
+ S.draft={id:id(),dayId:d.id,date:today(),start:Date.now(),feel:'',bw:'',notes:'',
+  ex:d.ex.map(p=>{const last=lastFor(p.id);return{exId:p.id,name:p.name,fields:[...p.fields],sets:Array.from({length:Math.max(1,+p.sets||1)},(_,i)=>{const l=last?.sets[i]||last?.sets[last.sets.length-1];const s={done:false};p.fields.forEach(f=>s[f]=l?.[f]??(f==='kg'?p.kg:''));return s})}})};
+ saveDraft();render();scrollTo(0,0);
+}
+
+/* ---------- rest timer ---------- */
+let tEnd=0,tInt=0;
+function rest(sec){if(!sec)return;tEnd=Date.now()+sec*1000;$('#timer').style.display='flex';clearInterval(tInt);tick();tInt=setInterval(tick,250)}
+function tick(){const l=(tEnd-Date.now())/1000;if(l<=0){stopT();try{navigator.vibrate?.([200,100,200])}catch(e){}beep();return}$('#tleft').textContent=fmt(Math.ceil(l))}
+function stopT(){clearInterval(tInt);$('#timer').style.display='none'}
+function beep(){try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.4)}catch(e){}}
+
+/* ---------- history ---------- */
+function histV(){
+ const ss=[...S.sessions].sort((a,b)=>b.date.localeCompare(a.date)||b.end-a.end);
+ const names=[...new Map(S.sessions.flatMap(s=>s.ex.filter(e=>e.sets.some(x=>x.done)).map(e=>[e.exId,e.name]))).entries()];
+ if(!progEx&&names[0])progEx=names[0][0];
+ const wk=ss.filter(s=>(Date.now()-s.end)<7*864e5).length;
+ return`<div class="bar"><div><h2>History</h2><span class="mute">${ss.length} workouts logged · ${wk} in the last 7 days</span></div></div>`+
+ (names.length?`<div class="card"><h3>Progress</h3><label for="progsel" class="mute">Exercise</label><select id="progsel">${names.map(([k,n])=>`<option value="${esc(k)}" ${k===progEx?'selected':''}>${esc(n)}</option>`).join('')}</select>${prog(progEx)}</div>`:'')+
+ (ss.length?ss.map(s=>{const d=day(s.dayId);const dur=s.end&&s.start?Math.round((s.end-s.start)/60000):0;
+  return`<details class="card hist"><summary><span><b>${nice(s.date)}</b> · ${esc(d?.title||'Workout')} ${esc(d?.focus?'· '+d.focus:'')}</span><span class="mute">${dur?dur+' min':''}${s.feel?' · RPE '+esc(s.feel):''}</span></summary>
+  <table><thead><tr><th>Exercise</th><th>Sets done</th></tr></thead><tbody>${s.ex.filter(e=>e.sets.some(x=>x.done)).map(e=>`<tr><td>${esc(e.name)}</td><td>${e.sets.filter(x=>x.done).map(x=>esc(setTxt(x))).join('<br>')}</td></tr>`).join('')}</tbody></table>
+  ${s.bw?`<p class="mute">Body weight: ${esc(s.bw)} kg</p>`:''}${s.notes?`<p>${esc(s.notes)}</p>`:''}
+  <div class="row"><button class="sm ghost" data-act="delS" data-id="${esc(s.id)}">Delete workout</button></div></details>`}).join(''):'<div class="card"><p>No workouts yet. Pick a day on Train and press Start workout.</p></div>')+
+ `<details class="card"><summary><b>Backup</b> <span class="mute">copy or restore all your data</span></summary><div class="row"><button class="sm" data-act="copy">Copy all data</button><span class="mute" id="copied"></span></div><label for="imp" class="mute" style="display:block;margin-top:8px">Paste a backup to restore it</label><textarea id="imp"></textarea><div class="row"><button class="sm ghost" data-act="imp">Restore from paste</button></div></details>`;
+}
+function prog(exId){
+ const rows=[...S.sessions].sort((a,b)=>a.date.localeCompare(b.date)).map(s=>{const e=s.ex.find(e=>e.exId===exId);if(!e)return null;const d=e.sets.filter(x=>x.done);if(!d.length)return null;
+  const kg=Math.max(...d.map(x=>+x.kg||0)),reps=d.reduce((a,x)=>a+(+x.reps||0),0),m=d.reduce((a,x)=>a+(+x.m||0),0),t=d.reduce((a,x)=>a+toSec(x.time),0);
+  return{date:s.date,kg,reps,m,t}}).filter(Boolean).slice(-10);
+ if(!rows.length)return'';
+ const key=rows.some(r=>r.kg)?'kg':rows.some(r=>r.reps)?'reps':rows.some(r=>r.m)?'m':'t';
+ const lab={kg:'Heaviest set (kg)',reps:'Total reps',m:'Total meters',t:'Total time'}[key];
+ const mx=Math.max(...rows.map(r=>r[key]))||1;
+ return`<p class="mute" style="margin:8px 0 0">${lab}, last ${rows.length} sessions${key==='t'?' — shorter bar is faster':''}</p><div class="prog">${rows.map(r=>`<div class="pb"><span>${nice(r.date).replace(/^\w+,? /,'')}</span><i style="width:${Math.max(3,r[key]/mx*100)}%"></i><b>${key==='t'?fmt(r.t):r[key]}${key==='m'&&r.t?' · '+fmt(r.t):''}${key==='kg'&&r.reps?' · '+r.reps+' reps':''}</b></div>`).join('')}</div>`;
+}
+
+/* ---------- plan ---------- */
+function planV(){
+ const d=day(sel);if(!d)return'<button class="pri" data-act="addDay">Add a day</button>';
+ return`<div class="bar"><div><h2>Edit plan</h2><span class="mute">Changes apply to future workouts</span></div><button class="ghost sm" data-act="reset">Reset to default plan</button></div>
+ <div class="card"><div class="grid2"><div><label for="ptitle">Day name</label><input id="ptitle" data-p="title" value="${esc(d.title)}"></div><div><label for="pfocus">Focus</label><input id="pfocus" data-p="focus" value="${esc(d.focus)}"></div></div></div>`+
+ d.ex.map((p,i)=>`<div class="card"><div class="grid2">
+  <div style="grid-column:1/-1"><label for="pn${i}">Exercise</label><input id="pn${i}" data-x="${i}" data-k="name" value="${esc(p.name)}"></div>
+  <div><label for="ps${i}">Sets / rounds</label><input id="ps${i}" data-x="${i}" data-k="sets" inputmode="numeric" value="${esc(p.sets)}"></div>
+  <div><label for="pt${i}">Target (reps, distance, time)</label><input id="pt${i}" data-x="${i}" data-k="target" value="${esc(p.target)}"></div>
+  <div><label for="pk${i}">Target weight (kg)</label><input id="pk${i}" data-x="${i}" data-k="kg" inputmode="decimal" value="${esc(p.kg)}"></div>
+  <div><label for="pr${i}">Rest (seconds)</label><input id="pr${i}" data-x="${i}" data-k="rest" inputmode="numeric" value="${esc(p.rest)}"></div>
+  <div style="grid-column:1/-1"><label for="pno${i}">Notes</label><input id="pno${i}" data-x="${i}" data-k="note" value="${esc(p.note)}"></div></div>
+  <div class="fl"><span class="mute">Log:</span>${Object.keys(F).map(f=>`<label><input type="checkbox" data-x="${i}" data-fl="${f}" ${p.fields.includes(f)?'checked':''}>${F[f]}</label>`).join('')}</div>
+  <div class="row"><button class="sm ghost" data-act="up" data-x="${i}" ${i?'':'disabled'}>Move up</button><button class="sm ghost" data-act="rmEx" data-x="${i}">Remove</button></div></div>`).join('')+
+ `<div class="row"><button class="pri" data-act="addEx">+ Add exercise</button><button class="ghost" data-act="addDay">+ Add day</button><button class="ghost" data-act="rmDay">Remove this day</button></div>`;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.day){sel=b.dataset.day;render();return}
+ if(b.dataset.v){view=b.dataset.v;history.replaceState(null,'','#'+view);render();scrollTo(0,0);return}
+ const a=b.dataset.act,dr=S.draft,e=+b.dataset.e,s=+b.dataset.s,x=+b.dataset.x,d=day(sel);
+ if(a==='start')start();
+ else if(a==='goDraft'){sel=dr.dayId;render()}
+ else if(a==='done'){const st=dr.ex[e].sets[s];st.done=!st.done;b.setAttribute('aria-pressed',st.done);saveDraft();if(st.done)rest(+(d.ex.find(p=>p.id===dr.ex[e].exId)?.rest||0))}
+ else if(a==='addSet'){const ss=dr.ex[e].sets,l=ss[ss.length-1]||{};ss.push({...l,done:false});saveDraft();render()}
+ else if(a==='rmSet'){dr.ex[e].sets.splice(s,1);saveDraft();render()}
+ else if(a==='finish'){if(!dr.ex.some(e=>e.sets.some(x=>x.done))&&!await ask('No sets are ticked as done. Save anyway?'))return;dr.end=Date.now();S.sessions.push(dr);remote.session(dr);S.draft=null;saveDraft();stopT();view='history';render();scrollTo(0,0)}
+ else if(a==='discard'){if(await ask('Discard this workout? Nothing from it will be saved.')){S.draft=null;saveDraft();stopT();render()}}
+ else if(a==='delS'){if(await ask('Delete this workout from your history?')){S.sessions=S.sessions.filter(z=>z.id!==b.dataset.id);remote.del(b.dataset.id);saveLocal();render()}}
+ else if(a==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(S));$('#copied').textContent='Copied — paste it somewhere safe'}catch(err){$('#imp').value=JSON.stringify(S);$('#copied').textContent='Copy blocked — select the text below and copy it'}}
+ else if(a==='imp'){try{const o=JSON.parse($('#imp').value);if(!o.plan||!Array.isArray(o.sessions))throw 0;if(!await ask('Replace your current plan and history with this backup?'))return;S=Object.assign({draft:null,draftAt:0},o);sel=S.plan.days[0]?.id;savePlan();S.sessions.forEach(remote.session);saveDraft();render()}catch(err){if(err!==undefined)await ask('That does not look like a backup from this app.')}}
+ else if(a==='up'){[d.ex[x-1],d.ex[x]]=[d.ex[x],d.ex[x-1]];savePlan();render()}
+ else if(a==='rmEx'){if(await ask(`Remove ${d.ex[x].name} from ${d.title}?`)){d.ex.splice(x,1);savePlan();render()}}
+ else if(a==='addEx'){d.ex.push(E(id(),'New exercise',3,'10 reps',60,'',['kg','reps']));savePlan();render();document.getElementById('pn'+(d.ex.length-1))?.select()}
+ else if(a==='addDay'){const n={id:id(),title:'Day '+(S.plan.days.length+1),focus:'New day',ex:[]};S.plan.days.push(n);sel=n.id;savePlan();render()}
+ else if(a==='rmDay'){if(S.draft?.dayId===sel)return ask('Finish or discard the workout in progress first.');if(await ask(`Remove ${d.title} and its exercises from the plan? Your history stays.`)){S.plan.days=S.plan.days.filter(z=>z.id!==sel);sel=S.plan.days[0]?.id;savePlan();render()}}
+ else if(a==='reset'){if(await ask('Replace your plan with the default 5-day Hyrox plan? Your history stays.')){S.plan={days:JSON.parse(JSON.stringify(DEFAULT)),updatedAt:0};sel='d1';savePlan();render()}}
+});
+document.addEventListener('input',ev=>{
+ const t=ev.target,ds=t.dataset;
+ if(ds.f){S.draft.ex[+ds.e].sets[+ds.s][ds.f]=t.value;saveDraft()}
+ else if(ds.d){S.draft[ds.d]=t.value;saveDraft()}
+ else if(ds.p){day(sel)[ds.p]=t.value;savePlan();renderDays()}
+ else if(ds.k){const p=day(sel).ex[+ds.x];p[ds.k]=t.value;savePlan()}
+});
+document.addEventListener('change',ev=>{
+ const t=ev.target;
+ if(t.id==='progsel'){progEx=t.value;render()}
+ else if(t.dataset.fl){const p=day(sel).ex[+t.dataset.x],f=t.dataset.fl;p.fields=t.checked?Object.keys(F).filter(k=>k===f||p.fields.includes(k)):p.fields.filter(k=>k!==f);savePlan()}
+});
+$('#t30').onclick=()=>{tEnd+=30000;tick()};$('#tstop').onclick=stopT;
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(['train','history','plan'].includes(h)){view=h;render()}});
+setInterval(()=>{if(view==='train'&&S.draft&&!document.activeElement?.matches('input,textarea')){const sp=document.querySelector('.bar .mute');if(sp)sp.textContent=sp.textContent.replace(/\d+ min so far/,Math.floor((Date.now()-S.draft.start)/60000)+' min so far')}},30000);
+render();
+
+/* ---------- account sync (when hosted on claude.ai) ---------- */
+(async()=>{
+ try{
+  if(!window.claude?.use)return;
+  const [u,d]=await Promise.all([claude.use('user'),claude.use('db')]);
+  if(!u||!d)return;
+  const me=await u.id();if(!me)return;
+  base='data/users/'+me;syncTxt('Syncing…');
+  const [pl,dr,ss]=await Promise.all([d.doc(base+'/plan').get(),d.doc(base+'/draft').get(),d.collection(base+'/lists/sessions').get()]);
+  db=d;
+  if(pl.exists&&(pl.data().updatedAt||0)>=(S.plan.updatedAt||0))S.plan=JSON.parse(JSON.stringify(pl.data()));
+  else if(S.plan.updatedAt)remote.plan();
+  if(dr.exists&&(dr.data().at||0)>(S.draftAt||0)){S.draft=dr.data().s?JSON.parse(JSON.stringify(dr.data().s)):null;S.draftAt=dr.data().at}
+  else if(S.draftAt)remote.draft();
+  const have=new Set(S.sessions.map(s=>s.id)),there=new Set();
+  ss.docs.forEach(x=>{const s=x.data();there.add(s.id);if(!have.has(s.id))S.sessions.push(JSON.parse(JSON.stringify(s)))});
+  if(!ss.metadata?.fromCache)S.sessions.filter(s=>!there.has(s.id)).forEach(remote.session);
+  if(!day(sel))sel=S.draft?.dayId||S.plan.days[0]?.id;
+  saveLocal();syncTxt('Synced to your account');
+  if(!document.activeElement?.matches('input,textarea'))render();
+ }catch(e){syncTxt('Saved on this device')}
+})();
+}
+</script>
+</body>
+</html>
