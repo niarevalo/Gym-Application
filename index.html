@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hyrox training log</title>
-<meta name="claude:search" content="A personal 5-day Hyrox training log for phone or desktop. Pick a training day, see each exercise with its sets, reps, distance, time and target weight, open an animated how-to drawing with technique cues and a video link, then log what you actually did set by set with a built-in rest timer. Includes workout history, per-exercise progress bars and an editable training plan. Similar to a gym workout tracker or functional fitness logbook.">
+<meta name="claude:search" content="A personal 5-day Hyrox training log for phone or desktop. Pick a training day, see each exercise with its sets, reps, distance, time and target weight, open an animated how-to drawing with technique cues and a video link, follow a warm-up and cool-down checklist for each day, then log what you actually did set by set with a built-in rest timer. Includes workout history, per-exercise progress bars and an editable training plan. Similar to a gym workout tracker or functional fitness logbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap">
 <style>
@@ -82,6 +82,12 @@ td,th{text-align:start;padding:4px 6px;border-bottom:1px solid var(--line)}
 .hd{fill:var(--ink)}.gr{stroke:var(--line);stroke-width:2}
 .pr{fill:none;stroke:var(--acc);stroke-width:4;stroke-linecap:round}.pf{fill:var(--acc)}.o{opacity:.35}
 @media(max-width:520px){.gbox{grid-template-columns:minmax(0,1fr)}.gbox svg{max-width:260px;justify-self:center}}
+.wc{border-inline-start:5px solid var(--acc)}.wc.cool{border-color:var(--blue)}
+.wl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.wl li{display:grid;grid-template-columns:44px minmax(0,1fr) 36px;gap:10px;align-items:center}
+.dose{display:block;color:light-dark(#c2410c,#ff8a5c);font-weight:600;font-size:14px}
+.num{width:32px;height:32px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:800;font-family:Archivo;justify-self:center}
+.yt{color:var(--acc);text-decoration:none;font-size:18px;min-height:44px;display:grid;place-items:center}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 .dlg>div{background:var(--bg);border-radius:14px;padding:18px;max-width:420px;width:100%}
 .sync{font-size:13px;opacity:.85}
@@ -119,9 +125,7 @@ const DEFAULT=[
   E('d1e','Sandbag walking lunges',3,'20 m',75,'20',['kg','m','time']),
   E('d1f','Plank',3,'45 s',45,'',['time'])]},
  {id:'d2',title:'Day 2',focus:'Run intervals',ex:[
-  E('d2a','Easy warm-up run',1,'10 min easy',0,'',['m','time']),
-  E('d2b','1 km repeats',6,'1000 m @ race pace',90,'',['m','time','rpe'],'Aim for even splits'),
-  E('d2c','Cool-down run',1,'10 min easy',0,'',['m','time'])]},
+  E('d2b','1 km repeats',6,'1000 m @ race pace',90,'',['m','time','rpe'],'Aim for even splits')]},
  {id:'d3',title:'Day 3',focus:'Upper strength + SkiErg',ex:[
   E('d3a','Push press',4,'6 reps',120,'',['kg','reps','rpe']),
   E('d3b','Pull-ups',4,'8 reps',90,'',['kg','reps']),
@@ -141,10 +145,31 @@ const DEFAULT=[
   E('d5d','Burpees',3,'15 reps',60,'',['reps','time'])]}
 ];
 
+/* warm-up and cool-down per day: [name, dose, cue] */
+const WC={
+ d1:{warm:[['Easy row or bike','5 min','Build from easy to moderate; get a light sweat.'],['Leg swings','10 per side, front-back and side-side','Hold a wall, swing loose and controlled.'],["World's greatest stretch",'5 per side','Lunge, elbow to instep, rotate the arm to the sky.'],['Glute bridges','15','Squeeze glutes hard at the top for 1 s.'],['Bodyweight squats','10','Slow, full depth, knees out.'],['Ramp-up squat sets','Empty bar × 10, 50% × 5, 70% × 3','Light sets before your working weight.']],
+  cool:[['Easy walk or bike','5 min','Let the heart rate come down.'],['Couch stretch','60 s per side','Back knee against a wall, squeeze the glute.'],['Hamstring stretch','45 s per side','Straight leg on a box, hinge forward with a flat back.'],['Pigeon stretch','60 s per side','Front shin across, hips square, breathe slowly.'],["Child's pose",'60 s','Knees wide, reach arms forward, relax.']]},
+ d2:{warm:[['Easy run','10 min','Conversational pace.'],['Leg swings','10 per side','Front-back and side-side.'],['A-skips','2 × 20 m','Drive the knee up, quick light contacts.'],['High knees','2 × 20 m','Tall posture, fast feet.'],['Butt kicks','2 × 20 m','Heels to glutes, relaxed arms.'],['Strides','3 × 80 m','Build to about 90% speed, walk back.']],
+  cool:[['Easy jog then walk','10 min','Very easy, nasal breathing.'],['Calf stretch','45 s per side','Back heel down against a wall, then bend the knee.'],['Standing quad stretch','45 s per side','Knees together, hips pushed forward.'],['Hip flexor lunge stretch','45 s per side','Back knee down, tuck the pelvis, lean forward.'],['Hamstring stretch','45 s per side','Flat back, hinge from the hips.']]},
+ d3:{warm:[['Easy SkiErg or row','5 min','Build from easy to moderate.'],['Arm circles','10 each way','Small to big circles.'],['Band pull-aparts','15','Straight arms, squeeze shoulder blades.'],['Scapular pull-ups','10','Hang, pull the shoulders down without bending arms.'],['Cat-cow','10','Slow, move through the whole spine.'],['Push-ups','10','Full range, body straight.'],['Ramp-up push press sets','Empty bar × 8, 60% × 5, 80% × 2','Light sets before your working weight.']],
+  cool:[['Easy row','5 min','Light pressure, long strokes.'],['Doorway chest stretch','45 s per side','Forearm on the frame, step through.'],['Lat stretch','45 s per side','Hold a post, sit the hips back and away.'],['Thread the needle','5 per side','On all fours, rotate the upper back.'],["Child's pose",'60 s','Knees wide, reach forward, breathe.']]},
+ d4:{warm:[['Easy run + easy row','5 min each','Gradual build; this session is hard.'],['Leg swings','10 per side','Front-back and side-side.'],["World's greatest stretch",'5 per side','Open the hips and upper back.'],['Walking lunges','10 per side','Bodyweight, upright torso.'],['Inchworms','5','Walk hands out to plank and back.'],['Strides','3 × 60 m','Build to race pace.'],['Practice reps','10 wall balls + 5 burpee broad jumps','Light and smooth, find your rhythm.']],
+  cool:[['Easy walk or bike','10 min','Bring the heart rate down fully.'],['Standing quad stretch','45 s per side','Knees together, hips forward.'],['Hamstring stretch','45 s per side','Flat back, hinge from hips.'],['Calf stretch','45 s per side','Straight then bent knee.'],['Hip flexor lunge stretch','45 s per side','Tuck the pelvis, lean forward.'],['Slow breathing','2 min','Lie on your back, 4 s in, 6 s out.']]},
+ d5:{warm:[['Brisk walk','5 min','Then start the run very easy.'],['Leg swings','10 per side','Front-back and side-side.'],['Hip circles','10 each way','Hands on hips, big slow circles.'],['Ankle rolls and calf raises','10 each','Wake up feet and calves.'],['Glute bridges','15','Squeeze at the top.']],
+  cool:[['Easy walk','5 min','Let the heart rate settle.'],['Calf stretch','45 s per side','Straight then bent knee.'],['Pigeon stretch','60 s per side','Hips square, breathe.'],['Hamstring stretch','45 s per side','Flat back.'],['Foam roll quads, calves and upper back','5 min','Slow passes, pause on tight spots.']]},
+ x:{warm:[['Easy cardio','5 min','Row, bike or jog.'],['Leg swings','10 per side',''],['Arm circles','10 each way',''],["World's greatest stretch",'5 per side',''],['Light practice sets','2–3 sets','Of the first exercise.']],
+  cool:[['Easy walk or bike','5 min',''],['Quad stretch','45 s per side',''],['Hamstring stretch','45 s per side',''],["Child's pose",'60 s','']]}
+};
+const toItems=a=>a.map(([n,d,c])=>({n,d,c}));
+DEFAULT.forEach(d=>{d.warm=toItems(WC[d.id].warm);d.cool=toItems(WC[d.id].cool)});
+function fixPlan(pl){pl.days.forEach(d=>{if(!Array.isArray(d.warm)){const w=WC[d.id]||WC.x;d.warm=toItems(w.warm);d.cool=toItems(w.cool);
+ if(d.id==='d2')d.ex=d.ex.filter(e=>!(e.id==='d2a'&&e.name==='Easy warm-up run')&&!(e.id==='d2c'&&e.name==='Cool-down run'))}if(!Array.isArray(d.cool))d.cool=[]});return pl}
+
 /* ---------- storage ---------- */
 const LS='hyroxlog.v1';
-let S={plan:{days:DEFAULT,updatedAt:0},sessions:[],draft:null,draftAt:0};
+let S={plan:{days:JSON.parse(JSON.stringify(DEFAULT)),updatedAt:0},sessions:[],draft:null,draftAt:0};
 try{const x=JSON.parse(localStorage.getItem(LS));if(x&&x.plan)S=Object.assign(S,x)}catch(e){}
+fixPlan(S.plan);
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
 let db=null,base='',dt=0;
 const syncTxt=t=>document.getElementById('sync').textContent=t;
@@ -296,24 +321,29 @@ function trainV(){
  if(dr&&dr.dayId!==sel)return`<div class="card"><h3>Workout in progress</h3><p class="mute">You have an unfinished ${esc(day(dr.dayId)?.title||'')} workout.</p><div class="row"><button class="pri" data-act="goDraft">Continue it</button></div></div>`+preview(d);
  if(!dr)return preview(d);
  const mins=Math.floor((Date.now()-dr.start)/60000);
- return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">Started ${new Date(dr.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${mins} min so far</span></div></div>`+
+ return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">Started ${new Date(dr.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${mins} min so far</span></div></div>`+wcCard(d,'warm',dr)+
  dr.ex.map((e,ei)=>{const p=d.ex.find(x=>x.id===e.exId)||e;const fl=e.fields;const last=lastFor(e.exId);
   return`<div class="card"><h3>${esc(e.name)}</h3>${tags(p)}${guide(p,e.exId)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}
   <div class="sets">${e.sets.map((s,si)=>`<div class="set" style="--n:${fl.length}"><span class="no">${si+1}</span>${fl.map(f=>`<div><label for="i${ei}_${si}_${f}">${F[f]}</label><input id="i${ei}_${si}_${f}" data-e="${ei}" data-s="${si}" data-f="${f}" value="${esc(s[f])}" placeholder="${PH[f]}" inputmode="${f==='time'?'text':'decimal'}" autocomplete="off"></div>`).join('')}<button class="chk" data-act="done" data-e="${ei}" data-s="${si}" aria-pressed="${!!s.done}" aria-label="Set ${si+1} done">✓</button><button class="x" data-act="rmSet" data-e="${ei}" data-s="${si}" aria-label="Remove set ${si+1}">✕</button></div>`).join('')}</div>
   <div class="row"><button class="sm ghost" data-act="addSet" data-e="${ei}">+ Add set</button></div></div>`}).join('')+
- `<div class="card"><h3>How did it go?</h3><div class="grid2" style="margin-top:8px"><div><label for="dfeel">Overall RPE (1–10)</label><input id="dfeel" data-d="feel" inputmode="decimal" value="${esc(dr.feel)}"></div><div><label for="dbw">Body weight (kg)</label><input id="dbw" data-d="bw" inputmode="decimal" value="${esc(dr.bw)}"></div><div><label for="ddate">Date</label><input id="ddate" type="date" data-d="date" value="${esc(dr.date)}"></div></div>
+ wcCard(d,'cool',dr)+`<div class="card"><h3>How did it go?</h3><div class="grid2" style="margin-top:8px"><div><label for="dfeel">Overall RPE (1–10)</label><input id="dfeel" data-d="feel" inputmode="decimal" value="${esc(dr.feel)}"></div><div><label for="dbw">Body weight (kg)</label><input id="dbw" data-d="bw" inputmode="decimal" value="${esc(dr.bw)}"></div><div><label for="ddate">Date</label><input id="ddate" type="date" data-d="date" value="${esc(dr.date)}"></div></div>
  <label for="dnotes" class="mute" style="display:block;margin-top:8px">Notes</label><textarea id="dnotes" data-d="notes" placeholder="Energy, pacing, what to change next time">${esc(dr.notes)}</textarea>
  <div class="row"><button class="pri" data-act="finish">Finish &amp; save workout</button><button class="ghost" data-act="discard">Discard</button></div></div>`;
 }
 const tags=p=>`<div class="tgt"><span class="tag"><b>${esc(p.sets)}</b> ${p.sets==1?'set':'sets'}</span><span class="tag">${esc(p.target)}</span>${p.kg?`<span class="tag">${esc(p.kg)} kg</span>`:''}${+p.rest?`<span class="tag">rest ${fmt(p.rest)}</span>`:''}</div>${p.note?`<p class="mute" style="margin:0">${esc(p.note)}</p>`:''}`;
+function wcCard(d,l,dr){
+ const it=d[l]||[];if(!it.length)return'';const done=dr?.[l]||[];const n=it.filter((_,i)=>done[i]).length;
+ return`<div class="card wc ${l}"><div class="bar" style="margin:0"><h3>${l==='warm'?'Warm-up':'Cool-down'}</h3><span class="mute">${dr?n+' of '+it.length+' done':it.length+' moves · '+(l==='warm'?'do before you start':'do after the last exercise')}</span></div>
+ <ul class="wl">${it.map((x,i)=>`<li>${dr?`<button class="chk" data-act="wc" data-l="${l}" data-i="${i}" aria-pressed="${!!done[i]}" aria-label="${esc(x.n)} done">✓</button>`:`<span class="num">${i+1}</span>`}<div><b>${esc(x.n)}</b>${x.d?`<span class="dose">${esc(x.d)}</span>`:''}${x.c?`<div class="mute">${esc(x.c)}</div>`:''}</div><a class="yt" href="https://www.youtube.com/results?search_query=${encodeURIComponent(x.n+' how to')}" target="_blank" rel="noopener" aria-label="Video for ${esc(x.n)}">▶</a></li>`).join('')}</ul></div>`;
+}
 function preview(d){
- return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">${d.ex.length} exercises</span></div>${S.draft?'':'<button class="pri" data-act="start">Start workout</button>'}</div>`+
+ return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">${d.ex.length} exercises</span></div>${S.draft?'':'<button class="pri" data-act="start">Start workout</button>'}</div>`+wcCard(d,'warm')+
  d.ex.map(p=>{const last=lastFor(p.id);return`<div class="card"><h3>${esc(p.name)}</h3>${tags(p)}${guide(p,p.id)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}</div>`}).join('')+
- (S.draft?'':'<button class="pri" data-act="start" style="width:100%">Start workout</button>');
+ wcCard(d,'cool')+(S.draft?'':'<button class="pri" data-act="start" style="width:100%">Start workout</button>');
 }
 function start(){
  const d=day(sel);
- S.draft={id:id(),dayId:d.id,date:today(),start:Date.now(),feel:'',bw:'',notes:'',
+ S.draft={id:id(),dayId:d.id,date:today(),start:Date.now(),feel:'',bw:'',notes:'',warm:[],cool:[],
   ex:d.ex.map(p=>{const last=lastFor(p.id);return{exId:p.id,name:p.name,fields:[...p.fields],sets:Array.from({length:Math.max(1,+p.sets||1)},(_,i)=>{const l=last?.sets[i]||last?.sets[last.sets.length-1];const s={done:false};p.fields.forEach(f=>s[f]=l?.[f]??(f==='kg'?p.kg:''));return s})}})};
  saveDraft();render();scrollTo(0,0);
 }
@@ -336,7 +366,7 @@ function histV(){
  (ss.length?ss.map(s=>{const d=day(s.dayId);const dur=s.end&&s.start?Math.round((s.end-s.start)/60000):0;
   return`<details class="card hist"><summary><span><b>${nice(s.date)}</b> · ${esc(d?.title||'Workout')} ${esc(d?.focus?'· '+d.focus:'')}</span><span class="mute">${dur?dur+' min':''}${s.feel?' · RPE '+esc(s.feel):''}</span></summary>
   <table><thead><tr><th>Exercise</th><th>Sets done</th></tr></thead><tbody>${s.ex.filter(e=>e.sets.some(x=>x.done)).map(e=>`<tr><td>${esc(e.name)}</td><td>${e.sets.filter(x=>x.done).map(x=>esc(setTxt(x))).join('<br>')}</td></tr>`).join('')}</tbody></table>
-  ${s.bw?`<p class="mute">Body weight: ${esc(s.bw)} kg</p>`:''}${s.notes?`<p>${esc(s.notes)}</p>`:''}
+  ${s.warm||s.cool?`<p class="mute">Warm-up ${(s.warm||[]).filter(Boolean).length}/${(day(s.dayId)?.warm||[]).length||'–'} · Cool-down ${(s.cool||[]).filter(Boolean).length}/${(day(s.dayId)?.cool||[]).length||'–'}</p>`:''}${s.bw?`<p class="mute">Body weight: ${esc(s.bw)} kg</p>`:''}${s.notes?`<p>${esc(s.notes)}</p>`:''}
   <div class="row"><button class="sm ghost" data-act="delS" data-id="${esc(s.id)}">Delete workout</button></div></details>`}).join(''):'<div class="card"><p>No workouts yet. Pick a day on Train and press Start workout.</p></div>')+
  `<details class="card"><summary><b>Backup</b> <span class="mute">copy or restore all your data</span></summary><div class="row"><button class="sm" data-act="copy">Copy all data</button><span class="mute" id="copied"></span></div><label for="imp" class="mute" style="display:block;margin-top:8px">Paste a backup to restore it</label><textarea id="imp"></textarea><div class="row"><button class="sm ghost" data-act="imp">Restore from paste</button></div></details>`;
 }
@@ -355,7 +385,10 @@ function prog(exId){
 function planV(){
  const d=day(sel);if(!d)return'<button class="pri" data-act="addDay">Add a day</button>';
  return`<div class="bar"><div><h2>Edit plan</h2><span class="mute">Changes apply to future workouts</span></div><button class="ghost sm" data-act="reset">Reset to default plan</button></div>
- <div class="card"><div class="grid2"><div><label for="ptitle">Day name</label><input id="ptitle" data-p="title" value="${esc(d.title)}"></div><div><label for="pfocus">Focus</label><input id="pfocus" data-p="focus" value="${esc(d.focus)}"></div></div></div>`+
+ <div class="card"><div class="grid2"><div><label for="ptitle">Day name</label><input id="ptitle" data-p="title" value="${esc(d.title)}"></div><div><label for="pfocus">Focus</label><input id="pfocus" data-p="focus" value="${esc(d.focus)}"></div></div>
+ <p class="mute" style="margin:12px 0 4px">One move per line: name | amount | tip</p>
+ <label for="pwarm">Warm-up</label><textarea id="pwarm" data-wc="warm" rows="6">${esc((d.warm||[]).map(x=>[x.n,x.d,x.c].filter(Boolean).join(' | ')).join('\n'))}</textarea>
+ <label for="pcool">Cool-down</label><textarea id="pcool" data-wc="cool" rows="5">${esc((d.cool||[]).map(x=>[x.n,x.d,x.c].filter(Boolean).join(' | ')).join('\n'))}</textarea></div>`+
  d.ex.map((p,i)=>`<div class="card"><div class="grid2">
   <div style="grid-column:1/-1"><label for="pn${i}">Exercise</label><input id="pn${i}" data-x="${i}" data-k="name" value="${esc(p.name)}"></div>
   <div><label for="ps${i}">Sets / rounds</label><input id="ps${i}" data-x="${i}" data-k="sets" inputmode="numeric" value="${esc(p.sets)}"></div>
@@ -378,6 +411,7 @@ document.addEventListener('click',async ev=>{
  const a=b.dataset.act,dr=S.draft,e=+b.dataset.e,s=+b.dataset.s,x=+b.dataset.x,d=day(sel);
  if(a==='start')start();
  else if(a==='goDraft'){sel=dr.dayId;render()}
+ else if(a==='wc'){const l=b.dataset.l;dr[l]=dr[l]||[];dr[l][+b.dataset.i]=!dr[l][+b.dataset.i];saveDraft();render()}
  else if(a==='done'){const st=dr.ex[e].sets[s];st.done=!st.done;b.setAttribute('aria-pressed',st.done);saveDraft();if(st.done)rest(+(d.ex.find(p=>p.id===dr.ex[e].exId)?.rest||0))}
  else if(a==='addSet'){const ss=dr.ex[e].sets,l=ss[ss.length-1]||{};ss.push({...l,done:false});saveDraft();render()}
  else if(a==='rmSet'){dr.ex[e].sets.splice(s,1);saveDraft();render()}
@@ -385,11 +419,11 @@ document.addEventListener('click',async ev=>{
  else if(a==='discard'){if(await ask('Discard this workout? Nothing from it will be saved.')){S.draft=null;saveDraft();stopT();render()}}
  else if(a==='delS'){if(await ask('Delete this workout from your history?')){S.sessions=S.sessions.filter(z=>z.id!==b.dataset.id);remote.del(b.dataset.id);saveLocal();render()}}
  else if(a==='copy'){try{await navigator.clipboard.writeText(JSON.stringify(S));$('#copied').textContent='Copied — paste it somewhere safe'}catch(err){$('#imp').value=JSON.stringify(S);$('#copied').textContent='Copy blocked — select the text below and copy it'}}
- else if(a==='imp'){try{const o=JSON.parse($('#imp').value);if(!o.plan||!Array.isArray(o.sessions))throw 0;if(!await ask('Replace your current plan and history with this backup?'))return;S=Object.assign({draft:null,draftAt:0},o);sel=S.plan.days[0]?.id;savePlan();S.sessions.forEach(remote.session);saveDraft();render()}catch(err){if(err!==undefined)await ask('That does not look like a backup from this app.')}}
+ else if(a==='imp'){try{const o=JSON.parse($('#imp').value);if(!o.plan||!Array.isArray(o.sessions))throw 0;if(!await ask('Replace your current plan and history with this backup?'))return;S=Object.assign({draft:null,draftAt:0},o);fixPlan(S.plan);sel=S.plan.days[0]?.id;savePlan();S.sessions.forEach(remote.session);saveDraft();render()}catch(err){if(err!==undefined)await ask('That does not look like a backup from this app.')}}
  else if(a==='up'){[d.ex[x-1],d.ex[x]]=[d.ex[x],d.ex[x-1]];savePlan();render()}
  else if(a==='rmEx'){if(await ask(`Remove ${d.ex[x].name} from ${d.title}?`)){d.ex.splice(x,1);savePlan();render()}}
  else if(a==='addEx'){d.ex.push(E(id(),'New exercise',3,'10 reps',60,'',['kg','reps']));savePlan();render();document.getElementById('pn'+(d.ex.length-1))?.select()}
- else if(a==='addDay'){const n={id:id(),title:'Day '+(S.plan.days.length+1),focus:'New day',ex:[]};S.plan.days.push(n);sel=n.id;savePlan();render()}
+ else if(a==='addDay'){const n={id:id(),title:'Day '+(S.plan.days.length+1),focus:'New day',ex:[],warm:toItems(WC.x.warm),cool:toItems(WC.x.cool)};S.plan.days.push(n);sel=n.id;savePlan();render()}
  else if(a==='rmDay'){if(S.draft?.dayId===sel)return ask('Finish or discard the workout in progress first.');if(await ask(`Remove ${d.title} and its exercises from the plan? Your history stays.`)){S.plan.days=S.plan.days.filter(z=>z.id!==sel);sel=S.plan.days[0]?.id;savePlan();render()}}
  else if(a==='reset'){if(await ask('Replace your plan with the default 5-day Hyrox plan? Your history stays.')){S.plan={days:JSON.parse(JSON.stringify(DEFAULT)),updatedAt:0};sel='d1';savePlan();render()}}
 });
@@ -397,6 +431,7 @@ document.addEventListener('input',ev=>{
  const t=ev.target,ds=t.dataset;
  if(ds.f){S.draft.ex[+ds.e].sets[+ds.s][ds.f]=t.value;saveDraft()}
  else if(ds.d){S.draft[ds.d]=t.value;saveDraft()}
+ else if(ds.wc){day(sel)[ds.wc]=t.value.split('\n').map(r=>r.split('|').map(x=>x.trim())).filter(r=>r[0]).map(([n,d='',c=''])=>({n,d,c}));savePlan()}
  else if(ds.p){day(sel)[ds.p]=t.value;savePlan();renderDays()}
  else if(ds.k){const p=day(sel).ex[+ds.x];p[ds.k]=t.value;savePlan()}
 });
@@ -421,7 +456,7 @@ render();
   base='data/users/'+me;syncTxt('Syncing…');
   const [pl,dr,ss]=await Promise.all([d.doc(base+'/plan').get(),d.doc(base+'/draft').get(),d.collection(base+'/lists/sessions').get()]);
   db=d;
-  if(pl.exists&&(pl.data().updatedAt||0)>=(S.plan.updatedAt||0))S.plan=JSON.parse(JSON.stringify(pl.data()));
+  if(pl.exists&&(pl.data().updatedAt||0)>=(S.plan.updatedAt||0))S.plan=fixPlan(JSON.parse(JSON.stringify(pl.data())));
   else if(S.plan.updatedAt)remote.plan();
   if(dr.exists&&(dr.data().at||0)>(S.draftAt||0)){S.draft=dr.data().s?JSON.parse(JSON.stringify(dr.data().s)):null;S.draftAt=dr.data().at}
   else if(S.draftAt)remote.draft();
