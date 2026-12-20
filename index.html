@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hyrox training log</title>
-<meta name="claude:search" content="A personal 5-day Hyrox training log for phone or desktop. Pick a training day, see each exercise with its sets, reps, distance, time and target weight, then log what you actually did set by set with a built-in rest timer. Includes workout history, per-exercise progress bars and an editable training plan. Similar to a gym workout tracker or functional fitness logbook.">
+<meta name="claude:search" content="A personal 5-day Hyrox training log for phone or desktop. Pick a training day, see each exercise with its sets, reps, distance, time and target weight, open an animated how-to drawing with technique cues and a video link, then log what you actually did set by set with a built-in rest timer. Includes workout history, per-exercise progress bars and an editable training plan. Similar to a gym workout tracker or functional fitness logbook.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800&family=Inter:wght@400;600&display=swap">
 <style>
@@ -68,6 +68,20 @@ td,th{text-align:start;padding:4px 6px;border-bottom:1px solid var(--line)}
 .fl{display:flex;flex-wrap:wrap;gap:10px;font-size:14px;margin-top:6px}
 .fl label{display:flex;gap:4px;align-items:center}
 .fl input{width:auto}
+.guide{margin-top:8px}
+.guide summary{cursor:pointer;font-weight:600;color:var(--blue);min-height:36px;display:flex;align-items:center}
+:root[data-theme=dark] .guide summary,.guide summary{color:light-dark(#1f3bd1,#9fb0ff)}
+.gbox{display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:12px;align-items:center;margin:6px 0}
+.gbox svg{width:100%;background:var(--bg);border-radius:12px;border:1px solid var(--line)}
+.gbox ol{margin:0;padding-inline-start:20px;font-size:15px}
+.gbox li{margin-bottom:4px}
+.bad{font-size:14px;margin:8px 0 0}.bad b{color:var(--acc)}
+.vid{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--acc)}
+.lb{fill:none;stroke:var(--ink);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.lb.far{stroke:var(--mute);opacity:.6}
+.hd{fill:var(--ink)}.gr{stroke:var(--line);stroke-width:2}
+.pr{fill:none;stroke:var(--acc);stroke-width:4;stroke-linecap:round}.pf{fill:var(--acc)}.o{opacity:.35}
+@media(max-width:520px){.gbox{grid-template-columns:minmax(0,1fr)}.gbox svg{max-width:260px;justify-self:center}}
 .dlg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;padding:16px;z-index:5}
 .dlg>div{background:var(--bg);border-radius:14px;padding:18px;max-width:420px;width:100%}
 .sync{font-size:13px;opacity:.85}
@@ -155,6 +169,111 @@ const setTxt=s=>{const a=[];if(s.kg)a.push(s.kg+' kg');if(s.reps)a.push('× '+s.
 const lastFor=exId=>{for(const s of [...S.sessions].sort((a,b)=>b.end-a.end)){const e=s.ex.find(e=>e.exId===exId);if(e&&e.sets.some(x=>x.done))return{date:s.date,sets:e.sets.filter(x=>x.done)}}return null};
 function ask(msg){return new Promise(r=>{$('#dmsg').textContent=msg;$('#dlg').style.display='flex';$('#dok').focus();$('#dok').onclick=()=>{$('#dlg').style.display='none';r(true)};$('#dno').onclick=()=>{$('#dlg').style.display='none';r(false)}})}
 
+/* ---------- exercise guides: animated figure + cues ---------- */
+const STAND={h:[100,26],n:[100,40],e:[100,65],w:[102,89],p:[100,84],k:[101,117],a:[100,150]};
+const P=(o,b=STAND)=>Object.assign({},b,o);
+const plate=(x,y,r=12)=>`<circle cx="${x}" cy="${y}" r="${r}" class="pr"/><circle cx="${x}" cy="${y}" r="3" class="pf"/>`;
+const kb=(x,y)=>`<path d="M${x-5} ${y+2}a5 5 0 0 1 10 0" class="pr" style="stroke-width:3"/><circle cx="${x}" cy="${y+11}" r="8" class="pf"/>`;
+const C1={h:[70,26],n:[70,40],e:[72,64],w:[74,88],p:[70,84],k:[70,117],a:[70,150]};
+const CR={h:[110,90],n:[98,96],e:[104,120],w:[106,146],p:[66,112],k:[96,118],a:[80,150]};
+const PL={h:[132,98],n:[120,104],e:[120,126],w:[120,148],p:[76,118],k:[46,130],a:[16,142]};
+const RUNA={h:[104,28],n:[102,42],e:[92,62],w:[104,78],e2:[114,60],w2:[126,46],p:[100,86],k:[118,106],a:[110,134],k2:[92,116],a2:[70,132]};
+const RUNB=P({e:RUNA.e2,w:RUNA.w2,e2:RUNA.e,w2:RUNA.w,k:RUNA.k2,a:RUNA.a2,k2:RUNA.k,a2:RUNA.a},RUNA);
+const G={
+ squat:{label:'Back squat',f:[P({e:[86,52],w:[96,38]}),{h:[116,58],n:[110,70],e:[96,82],w:[106,68],p:[90,110],k:[122,118],a:[104,150]}],
+  prop:q=>plate(q.n[0]-4,q.n[1]-3),
+  cues:['Bar on upper back, feet shoulder-width, toes slightly out.','Brace your core, then sit hips back and down.','Knees track over toes; go to at least thighs parallel.','Drive up through the whole foot, chest stays up.'],
+  bad:'Knees caving in or heels lifting off the floor.'},
+ rdl:{label:'Romanian deadlift',f:[P({e:[102,64],w:[104,88]}),{h:[140,58],n:[128,64],e:[128,89],w:[128,113],p:[86,84],k:[104,116],a:[100,150]}],
+  prop:q=>plate(q.w[0],q.w[1],13),
+  cues:['Stand tall, bar against thighs, soft knees.','Push hips straight back, bar slides down the legs.','Stop when you feel a strong hamstring stretch (around mid-shin).','Squeeze glutes to stand back up.'],
+  bad:'Rounding the lower back or turning it into a squat.'},
+ sledpush:{label:'Sled push',f:[{h:[140,62],n:[128,74],e:[138,92],w:[149,96],p:[92,100],k:[114,122],a:[104,150],k2:[78,126],a2:[56,148]},{h:[140,62],n:[128,74],e:[138,92],w:[149,96],p:[92,100],k:[78,126],a:[56,148],k2:[114,122],a2:[104,150]}],
+  bg:'<rect x="150" y="126" width="42" height="22" rx="3" class="pf o"/><line x1="152" y1="128" x2="148" y2="86" class="pr"/>',
+  cues:['Hands on the poles, arms locked or slightly bent.','Body at about 45°, hips low, back flat.','Short, powerful steps driving through the balls of the feet.','Keep moving — restarting a stopped sled costs the most.'],
+  bad:'Standing too upright, which pushes the sled down instead of forward.'},
+ sledpull:{label:'Sled pull',f:[{h:[78,53],n:[80,66],e:[104,74],w:[128,80],p:[88,110],k:[116,122],a:[118,150]},{h:[76,53],n:[78,66],e:[86,90],w:[100,74],p:[88,110],k:[116,122],a:[118,150]}],
+  bg:'<rect x="160" y="130" width="34" height="18" rx="3" class="pf o"/>',
+  prop:q=>`<path d="M${q.w[0]} ${q.w[1]}Q${(q.w[0]+162)/2} ${q.w[1]+40} 162 138" class="pr" style="stroke-width:2"/>`,
+  cues:['Sit back in a half-squat, heels down.','Reach long, grab the rope, pull hand over hand to the hip.','Use legs and hips, not just arms — lean back as you pull.','Let the rope pile beside you, not under your feet.'],
+  bad:'Pulling only with the arms while standing straight.'},
+ lunge:{label:'Sandbag lunge',f:[P({e:[88,44],w:[94,34],k2:[100,117],a2:[100,150]}),{h:[100,62],n:[100,76],e:[88,80],w:[94,70],p:[100,120],k:[132,122],a:[131,150],k2:[94,146],a2:[64,146]}],
+  prop:q=>`<ellipse cx="${q.n[0]-2}" cy="${q.n[1]-6}" rx="17" ry="7" class="pf o"/>`,
+  cues:['Sandbag on your shoulders behind the neck, torso tall.','Step forward and lower until the back knee touches the floor.','Front knee stays over the ankle.','Push through the front heel and bring the back leg through.'],
+  bad:'Leaning forward or letting the front knee collapse inward.'},
+ plank:{label:'Plank',f:[{h:[44,112],n:[56,118],e:[56,148],w:[80,148],p:[110,124],k:[142,134],a:[172,146]},{h:[44,112],n:[56,118],e:[56,148],w:[80,148],p:[110,120],k:[142,133],a:[172,146]}],
+  cues:['Elbows under shoulders, forearms flat.','Straight line from head to heels.','Squeeze glutes and pull belly button in.','Breathe slowly; hold the position.'],
+  bad:'Hips sagging toward the floor or piked up high.'},
+ run:{label:'Running',f:[RUNA,RUNB],
+  cues:['Tall posture, slight forward lean from the ankles.','Land under your hips, quick light steps (about 170–180/min).','Relaxed shoulders, arms swing front to back.','Race pace: even splits; easy days: able to hold a conversation.'],
+  bad:'Overstriding — landing heel-first far ahead of the body.'},
+ pushpress:{label:'Push press',f:[{h:[100,32],n:[100,46],e:[112,58],w:[104,44],p:[98,90],k:[108,120],a:[100,150]},P({h:[102,26],e:[100,15],w:[100,-9]})],
+  prop:q=>plate(q.w[0],q.w[1]),
+  cues:['Bar in front rack on the shoulders, elbows slightly forward.','Short, quick dip by bending the knees — torso stays vertical.','Drive up with the legs and press the bar overhead.','Lock out with the bar over the middle of the foot.'],
+  bad:'Dipping too deep or leaning the chest forward in the dip.'},
+ pullup:{label:'Pull-up',f:[{h:[104,34],n:[100,46],e:[100,22],w:[100,-2],p:[100,90],k:[106,120],a:[98,148]},{h:[104,-6],n:[100,8],e:[112,26],w:[100,-2],p:[98,52],k:[104,84],a:[96,112]}],
+  bg:'<line x1="60" y1="-4" x2="140" y2="-4" class="pr" style="stroke-width:5"/>',
+  cues:['Hands just wider than shoulders, full dead hang.','Pull shoulder blades down and back first.','Pull until the chin is over the bar.','Lower under control to a full hang.'],
+  bad:'Half reps or swinging/kipping without control.'},
+ bentrow:{label:'Bent-over row',f:[{h:[140,58],n:[128,64],e:[128,89],w:[128,113],p:[86,84],k:[104,116],a:[100,150]},{h:[140,58],n:[128,64],e:[108,56],w:[110,80],p:[86,84],k:[104,116],a:[100,150]}],
+  prop:q=>plate(q.w[0],q.w[1],13),
+  cues:['Hinge forward to about 45°, back flat, soft knees.','Bar hangs under the shoulders.','Pull the bar to your belly button, elbows close to the body.','Lower slowly without standing up.'],
+  bad:'Jerking the weight up by standing taller each rep.'},
+ ski:{label:'SkiErg',f:[P({e:[116,22],w:[134,8]}),{h:[128,50],n:[118,58],e:[124,82],w:[114,102],p:[90,92],k:[110,120],a:[100,150]}],
+  bg:'<rect x="152" y="-22" width="10" height="172" rx="2" class="pf o"/>',
+  prop:q=>`<line x1="154" y1="-16" x2="${q.w[0]}" y2="${q.w[1]}" class="pr" style="stroke-width:2"/>`,
+  cues:['Start tall, arms up, handles above the head.','Drive down by hinging at the hips and bending the knees slightly.','Finish with hands past the thighs, core crunched.','Return slowly — the recovery is your rest.'],
+  bad:'Pulling only with the arms instead of using body weight.'},
+ wallball:{label:'Wall balls',f:[{h:[116,58],n:[110,70],e:[118,90],w:[128,76],p:[90,110],k:[122,118],a:[104,150],b:[136,72]},P({e:[116,20],w:[132,6],b:[158,-10]})],
+  bg:'<line x1="194" y1="-24" x2="194" y2="150" class="pr"/><circle cx="182" cy="-14" r="7" class="pr" style="stroke-width:2"/>',
+  prop:q=>`<circle cx="${q.b[0]}" cy="${q.b[1]}" r="10" class="pf"/>`,
+  cues:['Ball at the chest, feet shoulder-width, close to the wall.','Squat until the hips are below the knees.','Drive up and throw in one movement to hit the target.','Catch high and go straight into the next squat.'],
+  bad:'Shallow squats (no-rep in a race) or throwing with only the arms.'},
+ rower:{label:'Rowing',f:[{h:[136,74],n:[130,86],e:[150,96],w:[170,104],p:[112,128],k:[136,100],a:[156,130]},{h:[68,72],n:[74,86],e:[70,110],w:[96,104],p:[80,128],k:[118,122],a:[156,130]}],
+  bg:'<line x1="40" y1="142" x2="170" y2="142" class="pr"/><circle cx="180" cy="116" r="16" class="pf o"/>',
+  prop:q=>`<rect x="${q.p[0]-10}" y="${q.p[1]+2}" width="20" height="6" rx="2" class="pf"/><line x1="${q.w[0]}" y1="${q.w[1]}" x2="168" y2="114" class="pr" style="stroke-width:2"/>`,
+  cues:['Order on the drive: legs, then lean back, then arms.','At the finish the handle comes to the lower ribs.','Return: arms, then body forward, then bend the knees.','Ratio about 1 count pulling, 2 counts returning.'],
+  bad:'Bending the knees before the arms pass over them on the way back.'},
+ farmers:{label:'Farmers carry',f:[{h:[100,26],n:[100,40],e:[98,65],w:[98,89],e2:[102,65],w2:[102,89],p:[100,84],k:[110,116],a:[110,150],k2:[92,116],a2:[86,148]},{h:[100,26],n:[100,40],e:[98,65],w:[98,89],e2:[102,65],w2:[102,89],p:[100,84],k:[92,116],a:[86,148],k2:[110,116],a2:[110,150]}],
+  prop:q=>kb(q.w2[0],q.w2[1])+kb(q.w[0],q.w[1]),
+  cues:['Pick up with a flat back, like a deadlift.','Stand tall, shoulders back and down, arms straight.','Short, quick steps; keep the weights from swinging.','Grip hard — put them down before you drop them.'],
+  bad:'Shrugging shoulders up or leaning to one side.'},
+ bbj:{label:'Burpee broad jump',f:[C1,CR,PL,CR,{h:[138,22],n:[132,36],e:[150,44],w:[168,38],p:[120,78],k:[136,104],a:[124,130]}],
+  cues:['Hands down, jump or step the feet back to a plank.','Chest touches the floor, then push up.','Jump or step the feet forward to the hands.','Jump forward as far as you can with both feet, land soft.'],
+  bad:'Big tiring jumps early — steady, repeatable jumps win.'},
+ burpee:{label:'Burpee',f:[C1,CR,PL,CR,{h:[72,6],n:[70,20],e:[70,-4],w:[72,-22],p:[70,64],k:[70,97],a:[70,128]}],
+  cues:['From standing, place hands on the floor.','Jump the feet back and lower the chest to the floor.','Push up and jump the feet back to the hands.','Jump up with hands overhead.'],
+  bad:'Sagging hips in the plank or skipping the full extension.'}
+};
+const GUESS=[[/sled.*push|push.*sled/i,'sledpush'],[/sled.*pull|pull.*sled/i,'sledpull'],[/broad/i,'bbj'],[/burpee/i,'burpee'],[/wall ?ball/i,'wallball'],[/ski/i,'ski'],[/farmer|carry/i,'farmers'],[/lunge/i,'lunge'],[/plank/i,'plank'],[/pull.?up|chin/i,'pullup'],[/bent|barbell row|db row|dumbbell row/i,'bentrow'],[/^row|rower|erg|rowing/i,'rower'],[/romanian|rdl|deadlift/i,'rdl'],[/press/i,'pushpress'],[/squat/i,'squat'],[/run|jog|km/i,'run']];
+const gkey=p=>p.anim==='none'?null:G[p.anim]?p.anim:(GUESS.find(([r])=>r.test(p.name||''))||[])[1]||null;
+const vlink=p=>/^https:\/\//i.test(p.video||'')?p.video:'https://www.youtube.com/results?search_query='+encodeURIComponent((p.name||'')+' hyrox technique');
+const openG=new Set();
+function guide(p,key){
+ const k=gkey(p),g=G[k];
+ return`<details class="guide" data-gid="${esc(key)}" ${openG.has(key)?'open':''}><summary>How to do it</summary>
+ ${g?`<div class="gbox"><svg viewBox="0 -24 200 182" data-g="${k}" role="img" aria-label="Animated figure doing ${esc(g.label)}"></svg><div><ol>${g.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ol><p class="bad"><b>Avoid:</b> ${esc(g.bad)}</p></div></div>`:'<p class="mute">No drawing for this exercise yet — pick one in Plan, or use the video link.</p>'}
+ <a class="vid" href="${esc(vlink(p))}" target="_blank" rel="noopener">▶ ${p.video&&/^https:/i.test(p.video)?'Watch your video':'Watch videos on YouTube'}</a></details>`;
+}
+const lerp=(A,B,t)=>{const o={};for(const j in A)o[j]=B[j]?[A[j][0]+(B[j][0]-A[j][0])*t,A[j][1]+(B[j][1]-A[j][1])*t]:A[j];return o};
+const pl=(...q)=>q.filter(Boolean).map(x=>x.map(v=>v.toFixed(1)).join(',')).join(' ');
+function fig(g,t){
+ const N=g.f.length,seg=1100,i=Math.floor(t/seg)%N,f=(t%seg)/seg,e=f<.3?0:(1-Math.cos(Math.PI*(f-.3)/.7))/2;
+ const q=lerp(g.f[i],g.f[(i+1)%N],e),ft=a=>a&&a[1]>143?`<line x1="${a[0]}" y1="${a[1]}" x2="${a[0]+10}" y2="${Math.min(150,a[1]+1)}" class="lb"/>`:'';
+ return`<line x1="0" y1="151" x2="200" y2="151" class="gr"/>${g.bg||''}`+
+ (q.k2?`<polyline points="${pl(q.p,q.k2,q.a2)}" class="lb far"/>`:'')+(q.e2?`<polyline points="${pl(q.n,q.e2,q.w2)}" class="lb far"/>`:'')+
+ `<polyline points="${pl(q.n,q.p)}" class="lb"/><polyline points="${pl(q.p,q.k,q.a)}" class="lb"/>${ft(q.a)}`+
+ (g.prop?g.prop(q):'')+
+ `<polyline points="${pl(q.n,q.e,q.w)}" class="lb"/><circle cx="${q.h[0]}" cy="${q.h[1]}" r="10" class="hd"/>`;
+}
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+let t0=performance.now();
+function anim(now){
+ document.querySelectorAll('details.guide[open] svg[data-g]').forEach(s=>{const g=G[s.dataset.g];s.innerHTML=fig(g,still.matches?1099:now-t0)});
+ requestAnimationFrame(anim);
+}
+requestAnimationFrame(anim);
+
 /* ---------- view state ---------- */
 let view=['train','history','plan'].includes(location.hash.slice(1))?location.hash.slice(1):'train';
 let sel=S.draft?S.draft.dayId:(S.plan.days[0]||{}).id;
@@ -179,7 +298,7 @@ function trainV(){
  const mins=Math.floor((Date.now()-dr.start)/60000);
  return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">Started ${new Date(dr.start).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${mins} min so far</span></div></div>`+
  dr.ex.map((e,ei)=>{const p=d.ex.find(x=>x.id===e.exId)||e;const fl=e.fields;const last=lastFor(e.exId);
-  return`<div class="card"><h3>${esc(e.name)}</h3>${tags(p)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}
+  return`<div class="card"><h3>${esc(e.name)}</h3>${tags(p)}${guide(p,e.exId)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}
   <div class="sets">${e.sets.map((s,si)=>`<div class="set" style="--n:${fl.length}"><span class="no">${si+1}</span>${fl.map(f=>`<div><label for="i${ei}_${si}_${f}">${F[f]}</label><input id="i${ei}_${si}_${f}" data-e="${ei}" data-s="${si}" data-f="${f}" value="${esc(s[f])}" placeholder="${PH[f]}" inputmode="${f==='time'?'text':'decimal'}" autocomplete="off"></div>`).join('')}<button class="chk" data-act="done" data-e="${ei}" data-s="${si}" aria-pressed="${!!s.done}" aria-label="Set ${si+1} done">✓</button><button class="x" data-act="rmSet" data-e="${ei}" data-s="${si}" aria-label="Remove set ${si+1}">✕</button></div>`).join('')}</div>
   <div class="row"><button class="sm ghost" data-act="addSet" data-e="${ei}">+ Add set</button></div></div>`}).join('')+
  `<div class="card"><h3>How did it go?</h3><div class="grid2" style="margin-top:8px"><div><label for="dfeel">Overall RPE (1–10)</label><input id="dfeel" data-d="feel" inputmode="decimal" value="${esc(dr.feel)}"></div><div><label for="dbw">Body weight (kg)</label><input id="dbw" data-d="bw" inputmode="decimal" value="${esc(dr.bw)}"></div><div><label for="ddate">Date</label><input id="ddate" type="date" data-d="date" value="${esc(dr.date)}"></div></div>
@@ -189,7 +308,7 @@ function trainV(){
 const tags=p=>`<div class="tgt"><span class="tag"><b>${esc(p.sets)}</b> ${p.sets==1?'set':'sets'}</span><span class="tag">${esc(p.target)}</span>${p.kg?`<span class="tag">${esc(p.kg)} kg</span>`:''}${+p.rest?`<span class="tag">rest ${fmt(p.rest)}</span>`:''}</div>${p.note?`<p class="mute" style="margin:0">${esc(p.note)}</p>`:''}`;
 function preview(d){
  return`<div class="bar"><div><h2>${esc(d.title)} · ${esc(d.focus)}</h2><span class="mute">${d.ex.length} exercises</span></div>${S.draft?'':'<button class="pri" data-act="start">Start workout</button>'}</div>`+
- d.ex.map(p=>{const last=lastFor(p.id);return`<div class="card"><h3>${esc(p.name)}</h3>${tags(p)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}</div>`}).join('')+
+ d.ex.map(p=>{const last=lastFor(p.id);return`<div class="card"><h3>${esc(p.name)}</h3>${tags(p)}${guide(p,p.id)}${last?`<p class="last">Last (${nice(last.date)}): ${last.sets.map(s=>esc(setTxt(s))).join(' · ')}</p>`:''}</div>`}).join('')+
  (S.draft?'':'<button class="pri" data-act="start" style="width:100%">Start workout</button>');
 }
 function start(){
@@ -243,7 +362,9 @@ function planV(){
   <div><label for="pt${i}">Target (reps, distance, time)</label><input id="pt${i}" data-x="${i}" data-k="target" value="${esc(p.target)}"></div>
   <div><label for="pk${i}">Target weight (kg)</label><input id="pk${i}" data-x="${i}" data-k="kg" inputmode="decimal" value="${esc(p.kg)}"></div>
   <div><label for="pr${i}">Rest (seconds)</label><input id="pr${i}" data-x="${i}" data-k="rest" inputmode="numeric" value="${esc(p.rest)}"></div>
-  <div style="grid-column:1/-1"><label for="pno${i}">Notes</label><input id="pno${i}" data-x="${i}" data-k="note" value="${esc(p.note)}"></div></div>
+  <div style="grid-column:1/-1"><label for="pno${i}">Notes</label><input id="pno${i}" data-x="${i}" data-k="note" value="${esc(p.note)}"></div>
+  <div><label for="pa${i}">Guide drawing</label><select id="pa${i}" data-x="${i}" data-k="anim"><option value="">Auto (from name)${gkey({name:p.name})?' — '+esc(G[gkey({name:p.name})].label):''}</option>${Object.keys(G).map(k=>`<option value="${k}" ${p.anim===k?'selected':''}>${esc(G[k].label)}</option>`).join('')}<option value="none" ${p.anim==='none'?'selected':''}>None</option></select></div>
+  <div><label for="pv${i}">Video link (optional)</label><input id="pv${i}" data-x="${i}" data-k="video" type="url" placeholder="https://…" value="${esc(p.video)}"></div></div>
   <div class="fl"><span class="mute">Log:</span>${Object.keys(F).map(f=>`<label><input type="checkbox" data-x="${i}" data-fl="${f}" ${p.fields.includes(f)?'checked':''}>${F[f]}</label>`).join('')}</div>
   <div class="row"><button class="sm ghost" data-act="up" data-x="${i}" ${i?'':'disabled'}>Move up</button><button class="sm ghost" data-act="rmEx" data-x="${i}">Remove</button></div></div>`).join('')+
  `<div class="row"><button class="pri" data-act="addEx">+ Add exercise</button><button class="ghost" data-act="addDay">+ Add day</button><button class="ghost" data-act="rmDay">Remove this day</button></div>`;
@@ -279,6 +400,7 @@ document.addEventListener('input',ev=>{
  else if(ds.p){day(sel)[ds.p]=t.value;savePlan();renderDays()}
  else if(ds.k){const p=day(sel).ex[+ds.x];p[ds.k]=t.value;savePlan()}
 });
+document.addEventListener('toggle',ev=>{const k=ev.target.dataset?.gid;if(k)ev.target.open?openG.add(k):openG.delete(k)},true);
 document.addEventListener('change',ev=>{
  const t=ev.target;
  if(t.id==='progsel'){progEx=t.value;render()}
